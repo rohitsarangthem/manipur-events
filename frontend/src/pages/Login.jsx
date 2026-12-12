@@ -65,15 +65,26 @@ function Login() {
       console.log("Login successful:", data);
 
       // Save authentication information
-      login(data.token, data.user);
+      // Save JWT token
+      login(data.token);
 
-      // ==========================================
-      // REDIRECT BASED ON USER ROLE
-      // ==========================================
+      // Wait for AuthContext to verify the user
+      const meResponse = await fetch("/api/auth/me", {
+        headers: {
+          Authorization: `Bearer ${data.token}`
+        }
+      });
 
-      if (data.user.role === "admin") {
+      const meData = await meResponse.json();
+
+      if (!meResponse.ok) {
+        throw new Error(meData.message || "Account verification failed");
+      }
+
+      // Redirect using the verified database role
+      if (meData.user.role === "admin") {
         window.location.href = "/admin";
-      } else if (data.user.role === "organizer") {
+      } else if (meData.user.role === "organizer") {
         window.location.href = "/organizer";
       } else {
         window.location.href = "/account";

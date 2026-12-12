@@ -1,46 +1,114 @@
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect
+} from "react";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  // Get saved user from localStorage
-  const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
 
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+  const [user, setUser] = useState(null);
 
-  // Get saved token from localStorage
-  const [token, setToken] = useState(() => {
-    return localStorage.getItem("token") || null;
-  });
+  const [token, setToken] = useState(
+    localStorage.getItem("token") || null
+  );
 
-  // Check if user is logged in
-  const isAuthenticated = !!token && !!user;
+  const [loading, setLoading] = useState(true);
+
+  // Verify login using the backend
+  useEffect(() => {
+
+    const verifyUser = async () => {
+
+      if (!token) {
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
+      try {
+
+        const response = await fetch("/api/auth/me", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error("Authentication failed");
+        }
+
+        const data = await response.json();
+
+        // Use user information returned by MongoDB
+        setUser(data.user);
+
+        // Update Local Storage with verified information
+        localStorage.setItem(
+          "user",
+          JSON.stringify(data.user)
+        );
+
+      } catch (error) {
+
+        console.error("Authentication verification failed:", error);
+
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        setToken(null);
+        setUser(null);
+
+      } finally {
+
+        setLoading(false);
+
+      }
+
+    };
+
+    verifyUser();
+
+  }, [token]);
+
 
   // Login
-  const login = (token, user) => {
-    localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(user));
+  const login = (newToken) => {
 
-    setToken(token);
-    setUser(user);
+    localStorage.setItem("token", newToken);
+
+    setLoading(true);
+    setToken(newToken);
+
   };
+
 
   // Logout
   const logout = () => {
+
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
     setToken(null);
     setUser(null);
+    setLoading(false);
+
   };
+
+
+  // Authentication status
+  const isAuthenticated = !!token && !!user;
+
 
   return (
     <AuthContext.Provider
       value={{
         user,
         token,
+        loading,
         isAuthenticated,
         login,
         logout
@@ -49,7 +117,9 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
+
 }
+
 
 // Custom hook
 export function useAuth() {

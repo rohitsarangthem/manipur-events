@@ -2,22 +2,30 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 function ProtectedRoute({ allowedRoles }) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
 
-  // User is not logged in
+  // Wait until backend authentication is complete
+  if (loading) {
+    return (
+      <div className="auth-loading">
+        <p>Verifying your account...</p>
+      </div>
+    );
+  }
+
+  // User is not authenticated
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  // User doesn't have permission
+  // Check the verified role from the backend
   if (
     allowedRoles &&
-    !allowedRoles.includes(user.role)
+    !allowedRoles.includes(user?.role)
   ) {
     return <Navigate to="/" replace />;
   }
 
-  // User is authenticated and has permission
   return <Outlet />;
 }
 
