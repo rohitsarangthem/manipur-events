@@ -43,21 +43,44 @@ const allowedOrigins = [
   "https://manipur-events-xobs.vercel.app",
 ];
 
+// Add FRONTEND_URL from Render environment variables
 if (process.env.FRONTEND_URL) {
-  allowedOrigins.push(process.env.FRONTEND_URL.replace(/\/$/, ""));
+  const frontendUrl = process.env.FRONTEND_URL.replace(/\/$/, "");
+
+  if (!allowedOrigins.includes(frontendUrl)) {
+    allowedOrigins.push(frontendUrl);
+  }
 }
+
+console.log("Allowed CORS origins:", allowedOrigins);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      // Allow requests without an Origin header
+      if (!origin) {
         return callback(null, true);
       }
 
+      // Check whether the origin is allowed
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      // Log blocked origin for debugging
+      console.error("Blocked CORS origin:", origin);
+
       return callback(new Error("Not allowed by CORS"));
     },
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+    ],
+
+    optionsSuccessStatus: 204,
   })
 );
 
@@ -83,6 +106,7 @@ const apiLimiter = rateLimit({
   limit: 200,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+
   message: {
     message: "Too many requests. Please try again later.",
   },
@@ -99,6 +123,7 @@ const authLimiter = rateLimit({
   limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+
   message: {
     message: "Too many login attempts. Please try again later.",
   },
@@ -107,15 +132,19 @@ const authLimiter = rateLimit({
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
 
-// Password reset rate limiter
+// =====================================
+// PASSWORD RESET RATE LIMIT
+// =====================================
+
 const passwordResetLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+
   message: {
-    message: "Too many password reset attempts. Please try again later."
-  }
+    message: "Too many password reset attempts. Please try again later.",
+  },
 });
 
 app.use("/api/auth/forgot-password", passwordResetLimiter);
