@@ -1,8 +1,11 @@
+
 const express = require("express");
 
 const {
   registerUser,
-  loginUser
+  loginUser,
+  forgotPassword,
+  resetPassword
 } = require("../controllers/authController");
 
 const {
@@ -12,15 +15,21 @@ const {
 const router = express.Router();
 
 
-// ===============================
+// ==========================================
 // AUTH ROUTES
-// ===============================
+// ==========================================
 
 // Register
 router.post("/register", registerUser);
 
 // Login
 router.post("/login", loginUser);
+
+// Forgot password
+router.post("/forgot-password", forgotPassword);
+
+// Reset password
+router.post("/reset-password", resetPassword);
 
 // Current authenticated user
 router.get("/me", protect, (req, res) => {
