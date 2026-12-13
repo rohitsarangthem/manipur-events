@@ -1,8 +1,12 @@
-import { Routes, Route } from "react-router-dom";
+
+import { Routes, Route, Navigate } from "react-router-dom";
+
+// =========================================
+// COMPONENTS
+// =========================================
 
 import Navbar from "./components/Navbar/Navbar";
 import HeroSection from "./components/HeroSection/HeroSection";
-import FeaturedConcert from "./components/FeaturedConcert/FeaturedConcert";
 import LatestEvents from "./components/LatestEvents/LatestEvents";
 import MusicGenres from "./components/MusicGenres/MusicGenres";
 import PopularArtists from "./components/PopularArtists/PopularArtists";
@@ -10,29 +14,33 @@ import UpcomingEvents from "./components/UpcomingEvents/UpcomingEvents";
 import WhyBookWithUs from "./components/WhyBookWithUs/WhyBookWithUs";
 import Footer from "./components/Footer/Footer";
 import ScrollToTop from "./components/ScrollToTop";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+
+// =========================================
+// PUBLIC PAGES
+// =========================================
 
 import Category from "./pages/Category";
 import Events from "./pages/Events";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Contact from "./pages/Contact.jsx";
+import PublicEvent from "./pages/PublicEvent.jsx";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
-import ProtectedRoute from "./components/ProtectedRoute.jsx";
-
-
-/* =========================================
-   CUSTOMER DASHBOARD
-========================================= */
+// =========================================
+// CUSTOMER DASHBOARD
+// =========================================
 
 import CustomerDashboard from "./dashboards/Customer/CustomerDashboard";
 import MyTickets from "./dashboards/Customer/pages/MyTickets";
 import MyOrders from "./dashboards/Customer/pages/MyOrders";
 import Profile from "./dashboards/Customer/pages/Profile";
 
-
-/* =========================================
-   ORGANIZER DASHBOARD
-========================================= */
+// =========================================
+// ORGANIZER DASHBOARD
+// =========================================
 
 import OrganizerLayout from "./dashboards/Organizer/OrganizerLayout";
 import OrganizerDashboard from "./dashboards/Organizer/OrganizerDashboard";
@@ -44,13 +52,11 @@ import Revenue from "./dashboards/Organizer/pages/Revenue";
 import OrganizerProfile from "./dashboards/Organizer/pages/OrganizerProfile";
 import ManageEvent from "./dashboards/Organizer/pages/ManageEvent.jsx";
 import EditEvent from "./dashboards/Organizer/pages/EditEvent.jsx";
-import PublicEvent from "./pages/PublicEvent.jsx";
 import BookingDetails from "./dashboards/Organizer/pages/BookingDetails.jsx";
 
-
-/* =========================================
-   ADMIN DASHBOARD
-========================================= */
+// =========================================
+// ADMIN DASHBOARD
+// =========================================
 
 import AdminLayout from "./dashboards/Admin/AdminLayout";
 import AdminDashboard from "./dashboards/Admin/AdminDashboard";
@@ -62,13 +68,11 @@ import AdminPayments from "./dashboards/Admin/pages/AdminPayments";
 import AdminCategories from "./dashboards/Admin/pages/AdminCategories";
 import AdminReports from "./dashboards/Admin/pages/AdminReports";
 
-
 import "./App.css";
 
-
-/* =========================================
-   HOME PAGE
-========================================= */
+// =========================================
+// HOME PAGE
+// =========================================
 
 function Home() {
   return (
@@ -77,17 +81,10 @@ function Home() {
 
       <main>
         <HeroSection />
-
-        {/* <FeaturedConcert /> */}
-
         <LatestEvents />
-
         <MusicGenres />
-
         <PopularArtists />
-
         <UpcomingEvents />
-
         <WhyBookWithUs />
       </main>
 
@@ -96,10 +93,9 @@ function Home() {
   );
 }
 
-
-/* =========================================
-   APP
-========================================= */
+// =========================================
+// APP
+// =========================================
 
 function App() {
   return (
@@ -112,270 +108,175 @@ function App() {
             PUBLIC ROUTES
         ========================================= */}
 
-        {/* HOME */}
+        <Route path="/" element={<Home />} />
+
+        <Route path="/events" element={<Events />} />
+
+        <Route path="/categories" element={<Category />} />
+
+        <Route path="/login" element={<Login />} />
+
+        <Route path="/signup" element={<Signup />} />
+
+        {/* PASSWORD RECOVERY */}
 
         <Route
-          path="/"
-          element={<Home />}
+          path="/forgot-password"
+          element={<ForgotPassword />}
         />
-
-
-        {/* EVENTS */}
 
         <Route
-          path="/events"
-          element={<Events />}
+          path="/reset-password"
+          element={<ResetPassword />}
         />
 
-
-        {/* CATEGORY */}
+        <Route path="/contact" element={<Contact />} />
 
         <Route
-          path="/categories"
-          element={<Category />}
+          path="/events/:eventId"
+          element={<PublicEvent />}
         />
-
-
-        {/* LOGIN */}
-
-        <Route
-          path="/login"
-          element={<Login />}
-        />
-
-
-        {/* SIGNUP */}
-
-        <Route
-          path="/signup"
-          element={<Signup />}
-        />
-
-        {/* NavBar */}
-        <Route
-          path="/contact"
-          element={<Contact />}
-        />
-
-        {/* /organizer > button > public event */}
-        <Route path="/events/:eventId" element={<PublicEvent />} />
-
 
         {/* =========================================
             CUSTOMER DASHBOARD
-            Only customer can access
         ========================================= */}
 
         <Route
           element={
-            <ProtectedRoute
-              allowedRoles={["customer"]}
-            />
+            <ProtectedRoute allowedRoles={["customer"]} />
           }
         >
-
-          {/* /account */}
-
           <Route
             path="/account"
             element={<CustomerDashboard />}
           />
-
-
-          {/* /account/tickets */}
 
           <Route
             path="/account/tickets"
             element={<MyTickets />}
           />
 
-
-          {/* /account/orders */}
-
           <Route
             path="/account/orders"
             element={<MyOrders />}
           />
-
-
-          {/* /account/profile */}
 
           <Route
             path="/account/profile"
             element={<Profile />}
           />
 
+          <Route
+            path="/customer"
+            element={<Navigate to="/account" replace />}
+          />
         </Route>
-
 
         {/* =========================================
             ORGANIZER DASHBOARD
-            Only organizer can access
         ========================================= */}
 
         <Route
           element={
-            <ProtectedRoute
-              allowedRoles={["organizer"]}
-            />
+            <ProtectedRoute allowedRoles={["organizer"]} />
           }
         >
-
-          <Route path="/organizer" element={<OrganizerLayout />}>
-
-            {/* /organizer */}
-
+          <Route
+            path="/organizer"
+            element={<OrganizerLayout />}
+          >
             <Route index element={<OrganizerDashboard />} />
-
-
-            {/* /organizer/events */}
 
             <Route path="events" element={<MyEvents />} />
 
-
-            {/* /organizer/events/create */}
-
-            <Route path="events/create" element={<CreateEvent />} />
-
-            {/* /organizer/events/editevent */}
-            <Route path="events/:eventId/edit" element={<EditEvent />} />
-
-            {/* /organizer/Manage Event Button */}
-            <Route path="events/:eventId" element={<ManageEvent />} />
-
-
-
-
-            {/* /organizer/bookings */}
-
             <Route
-              path="bookings"
-              element={<Bookings />}
+              path="events/create"
+              element={<CreateEvent />}
             />
 
-
-            {/* /organizer/attendees */}
-
             <Route
-              path="attendees"
-              element={<Attendees />}
+              path="events/:eventId/edit"
+              element={<EditEvent />}
             />
 
-
-            {/* /organizer/revenue */}
-
             <Route
-              path="revenue"
-              element={<Revenue />}
+              path="events/:eventId"
+              element={<ManageEvent />}
             />
 
+            <Route path="bookings" element={<Bookings />} />
 
-            {/* /organizer/profile */}
+            <Route
+              path="bookings/:id"
+              element={<BookingDetails />}
+            />
+
+            <Route path="attendees" element={<Attendees />} />
+
+            <Route path="revenue" element={<Revenue />} />
 
             <Route
               path="profile"
               element={<OrganizerProfile />}
             />
-
-            <Route path="bookings" element={<Bookings />} />
-            <Route path="bookings/:id" element={<BookingDetails />} />
-
-
-
           </Route>
-
         </Route>
-
 
         {/* =========================================
             ADMIN DASHBOARD
-            Only admin can access
         ========================================= */}
 
         <Route
           element={
-            <ProtectedRoute
-              allowedRoles={["admin"]}
-            />
+            <ProtectedRoute allowedRoles={["admin"]} />
           }
         >
-
           <Route
             path="/admin"
             element={<AdminLayout />}
           >
+            <Route index element={<AdminDashboard />} />
 
-            {/* /admin */}
-
-            <Route
-              index
-              element={<AdminDashboard />}
-            />
-
-
-            {/* /admin/users */}
-
-            <Route
-              path="users"
-              element={<AdminUsers />}
-            />
-
-
-            {/* /admin/organizers */}
+            <Route path="users" element={<AdminUsers />} />
 
             <Route
               path="organizers"
               element={<AdminOrganizers />}
             />
 
+            <Route path="events" element={<AdminEvents />} />
 
-            {/* /admin/events */}
+            <Route path="bookings" element={<AdminBookings />} />
 
-            <Route
-              path="events"
-              element={<AdminEvents />}
-            />
-
-
-            {/* /admin/bookings */}
-
-            <Route
-              path="bookings"
-              element={<AdminBookings />}
-            />
-
-
-            {/* /admin/payments */}
-
-            <Route
-              path="payments"
-              element={<AdminPayments />}
-            />
-
-
-            {/* /admin/categories */}
+            <Route path="payments" element={<AdminPayments />} />
 
             <Route
               path="categories"
               element={<AdminCategories />}
             />
 
-
-            {/* /admin/reports */}
-
-            <Route
-              path="reports"
-              element={<AdminReports />}
-            />
-
+            <Route path="reports" element={<AdminReports />} />
           </Route>
-
         </Route>
+
+        {/* =========================================
+            PAGE NOT FOUND
+        ========================================= */}
+
+        <Route
+          path="*"
+          element={
+            <div style={{ textAlign: "center", padding: "80px 20px" }}>
+              <h1>404 - Page Not Found</h1>
+              <p>The page you are looking for does not exist.</p>
+              <a href="/">Return to Home</a>
+            </div>
+          }
+        />
 
       </Routes>
     </>
   );
 }
-
 
 export default App;

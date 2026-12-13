@@ -2,8 +2,10 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+
 const emailjsModule = require("@emailjs/nodejs");
 const emailjs = emailjsModule.default || emailjsModule;
+
 const User = require("../models/User");
 
 // ==========================================
@@ -134,6 +136,7 @@ const loginUser = async (req, res) => {
       });
     }
 
+    // Verify password
     const isPasswordCorrect = await bcrypt.compare(
       password,
       user.password
@@ -145,6 +148,7 @@ const loginUser = async (req, res) => {
       });
     }
 
+    // Check JWT configuration
     if (!process.env.JWT_SECRET) {
       console.error("JWT_SECRET is missing");
 
@@ -153,6 +157,7 @@ const loginUser = async (req, res) => {
       });
     }
 
+    // Generate authentication token
     const token = jwt.sign(
       {
         userId: user._id
@@ -195,7 +200,8 @@ const forgotPassword = async (req, res) => {
     if (
       typeof email !== "string" ||
       !email.trim() ||
-      email.trim().length > 254
+      email.trim().length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
     ) {
       return res.status(400).json({
         message: "Please provide a valid email address."
@@ -218,7 +224,9 @@ const forgotPassword = async (req, res) => {
       !EMAILJS_PRIVATE_KEY ||
       !FRONTEND_URL
     ) {
-      console.error("Password reset environment variables are missing.");
+      console.error(
+        "Password reset environment variables are missing."
+      );
 
       return res.status(500).json({
         message: "Password reset service is not configured."

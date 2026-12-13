@@ -1,3 +1,4 @@
+
 const Event = require("../models/Event");
 
 // =====================================
@@ -85,7 +86,7 @@ const getEvents = async (req, res) => {
       status: "approved"
     })
       .populate("organizer", "name email")
-      .sort({ eventDate: 1 });// Mongo Query
+      .sort({ eventDate: 1 });
 
     res.status(200).json({
       count: events.length,
@@ -103,13 +104,16 @@ const getEvents = async (req, res) => {
 
 
 // =====================================
-// GET SINGLE EVENT
+// GET SINGLE APPROVED EVENT
 // =====================================
 
 const getEventById = async (req, res) => {
   try {
-    const event = await Event.findById(req.params.id)
-      .populate("organizer", "name email");
+    // Public users can only access approved events
+    const event = await Event.findOne({
+      _id: req.params.id,
+      status: "approved"
+    }).populate("organizer", "name email");
 
     if (!event) {
       return res.status(404).json({
@@ -233,6 +237,7 @@ const getAllEventsForAdmin = async (req, res) => {
   }
 };
 
+
 // =====================================
 // GET ORGANIZER'S EVENTS
 // =====================================
@@ -264,41 +269,21 @@ const getMyEvents = async (req, res) => {
 // GET ORGANIZER DASHBOARD
 // =====================================
 
-// =====================================
-// GET ORGANIZER DASHBOARD
-// =====================================
-
-// =====================================
-// GET ORGANIZER DASHBOARD
-// =====================================
-
 const getOrganizerDashboard = async (req, res) => {
   try {
-
-    // =====================================
-    // ORGANIZER ID
-    // =====================================
-
+    // Organizer ID from authenticated user
     const organizerId = req.user.userId;
 
     const now = new Date();
 
-
-    // =====================================
-    // GET ALL ORGANIZER EVENTS
-    // =====================================
-
+    // Get all organizer events
     const allEvents = await Event.find({
       organizer: organizerId
     })
       .sort({ eventDate: 1 })
       .lean();
 
-
-    // =====================================
-    // GET UPCOMING APPROVED EVENTS
-    // =====================================
-
+    // Get upcoming approved events
     const upcomingEvents = await Event.find({
       organizer: organizerId,
       status: "approved",
@@ -310,135 +295,68 @@ const getOrganizerDashboard = async (req, res) => {
       .limit(5)
       .lean();
 
-
-    // =====================================
-    // TOTAL EVENTS
-    // =====================================
-
+    // Total events
     const totalEvents = allEvents.length;
 
-
-    // =====================================
-    // TICKETS SOLD
-    // =====================================
-
+    // Calculate tickets sold
     const ticketsSold = allEvents.reduce(
       (total, event) => {
+        const totalTickets = Number(event.totalTickets || 0);
+        const availableTickets = Number(event.availableTickets || 0);
 
-        const totalTickets =
-          Number(event.totalTickets || 0);
-
-        const availableTickets =
-          Number(event.availableTickets || 0);
-
-        const sold =
-          Math.max(
-            totalTickets - availableTickets,
-            0
-          );
-
-        return total + sold;
-
-      },
-      0
-    );
-
-
-    // =====================================
-    // TOTAL REVENUE
-    // =====================================
-
-    const totalRevenue = allEvents.reduce(
-      (total, event) => {
-
-        const totalTickets =
-          Number(event.totalTickets || 0);
-
-        const availableTickets =
-          Number(event.availableTickets || 0);
-
-        const sold =
-          Math.max(
-            totalTickets - availableTickets,
-            0
-          );
-
-        const ticketPrice =
-          Number(event.ticketPrice || 0);
-
-        return total + (
-          sold * ticketPrice
+        const sold = Math.max(
+          totalTickets - availableTickets,
+          0
         );
 
+        return total + sold;
       },
       0
     );
 
+    // Calculate total revenue
+    const totalRevenue = allEvents.reduce(
+      (total, event) => {
+        const totalTickets = Number(event.totalTickets || 0);
+        const availableTickets = Number(event.availableTickets || 0);
 
-    // =====================================
-    // DEBUG
-    // =====================================
+        const sold = Math.max(
+          totalTickets - availableTickets,
+          0
+        );
 
-    console.log(
-      "Organizer ID:",
-      organizerId
-    );
+        const ticketPrice = Number(event.ticketPrice || 0);
 
-    console.log(
-      "Current date:",
-      now
-    );
-
-    console.log(
-      "Total organizer events:",
-      allEvents.length
-    );
-
-    console.log(
-      "Upcoming events:",
-      upcomingEvents
-    );
-
-
-    // =====================================
-    // SEND RESPONSE
-    // =====================================
-
-    res.status(200).json({
-
-      stats: {
-        totalEvents: totalEvents,
-
-        ticketsSold: ticketsSold,
-
-        totalRevenue: totalRevenue,
-
-        upcomingEvents:
-          upcomingEvents.length
+        return total + (sold * ticketPrice);
       },
+      0
+    );
 
-      upcomingEvents: upcomingEvents
-
+    // Send dashboard response
+    res.status(200).json({
+      stats: {
+        totalEvents,
+        ticketsSold,
+        totalRevenue,
+        upcomingEvents: upcomingEvents.length
+      },
+      upcomingEvents
     });
 
-
   } catch (error) {
-
-    console.error(
-      "Get organizer dashboard error:",
-      error
-    );
+    console.error("Get organizer dashboard error:", error);
 
     res.status(500).json({
       message: "Server error"
     });
-
   }
 };
 
 
-
+// =====================================
 // GET ORGANIZER'S SINGLE EVENT
+// =====================================
+
 const getMyEventById = async (req, res) => {
   try {
     const event = await Event.findOne({
@@ -465,7 +383,11 @@ const getMyEventById = async (req, res) => {
   }
 };
 
+
+// =====================================
 // UPDATE ORGANIZER'S EVENT
+// =====================================
+
 const updateMyEvent = async (req, res) => {
   try {
     const {
@@ -483,6 +405,7 @@ const updateMyEvent = async (req, res) => {
       totalTickets
     } = req.body;
 
+    // Find event belonging to logged-in organizer
     const event = await Event.findOne({
       _id: req.params.id,
       organizer: req.user.userId
@@ -490,8 +413,7 @@ const updateMyEvent = async (req, res) => {
 
     if (!event) {
       return res.status(404).json({
-        message:
-          "Event not found or you do not have permission to edit it"
+        message: "Event not found or you do not have permission to edit it"
       });
     }
 
@@ -543,8 +465,7 @@ const updateMyEvent = async (req, res) => {
     // Handle ticket quantity carefully
     if (totalTickets !== undefined) {
       const ticketsSold =
-        event.totalTickets -
-        event.availableTickets;
+        event.totalTickets - event.availableTickets;
 
       if (Number(totalTickets) < ticketsSold) {
         return res.status(400).json({
@@ -576,6 +497,9 @@ const updateMyEvent = async (req, res) => {
 };
 
 
+// =====================================
+// EXPORT CONTROLLERS
+// =====================================
 
 module.exports = {
   createEvent,

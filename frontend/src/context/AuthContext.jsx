@@ -5,6 +5,11 @@ import {
   useEffect
 } from "react";
 
+const API_URL = (
+  import.meta.env.VITE_API_URL || ""
+).replace(/\/$/, "");
+
+
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
@@ -29,8 +34,8 @@ export function AuthProvider({ children }) {
       }
 
       try {
-
-        const response = await fetch("/api/auth/me", {
+        // Verify login using the backend
+        const response = await fetch(`${API_URL}/api/auth/me`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`
@@ -76,12 +81,17 @@ export function AuthProvider({ children }) {
 
 
   // Login
-  const login = (newToken) => {
+  const login = (newToken, authenticatedUser) => {
 
     localStorage.setItem("token", newToken);
+    localStorage.setItem(
+      "user",
+      JSON.stringify(authenticatedUser)
+    );
 
-    setLoading(true);
+    setUser(authenticatedUser);
     setToken(newToken);
+    setLoading(false);
 
   };
 

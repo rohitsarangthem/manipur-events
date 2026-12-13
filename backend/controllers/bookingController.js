@@ -1,15 +1,22 @@
+
 const mongoose = require("mongoose");
 const Booking = require("../models/Booking");
 const Event = require("../models/Event");
 
-// Generate a readable booking reference
+// =====================================
+// GENERATE BOOKING REFERENCE
+// =====================================
+
 function generateBookingReference() {
   return `ME-${Date.now()}-${Math.floor(
     1000 + Math.random() * 9000
   )}`;
 }
 
-// Safely get the logged-in user's ID
+// =====================================
+// GET LOGGED-IN USER ID
+// =====================================
+
 function getUserId(req) {
   return req.user?.id || req.user?._id || req.user?.userId;
 }
@@ -28,13 +35,13 @@ exports.createBooking = async (req, res) => {
 
     if (!customerId) {
       return res.status(401).json({
-        message: "Please log in to book tickets.",
+        message: "Please log in to book tickets."
       });
     }
 
     if (!mongoose.isValidObjectId(eventId)) {
       return res.status(400).json({
-        message: "Invalid event ID.",
+        message: "Invalid event ID."
       });
     }
 
@@ -42,7 +49,7 @@ exports.createBooking = async (req, res) => {
 
     if (!Number.isInteger(qty) || qty < 1) {
       return res.status(400).json({
-        message: "Ticket quantity must be at least 1.",
+        message: "Ticket quantity must be at least 1."
       });
     }
 
@@ -55,18 +62,19 @@ exports.createBooking = async (req, res) => {
       )
     ) {
       return res.status(400).json({
-        message: "Invalid ticket type.",
+        message: "Invalid ticket type."
       });
     }
 
+    // Reserve available tickets atomically
     const event = await Event.findOneAndUpdate(
       {
         _id: eventId,
         status: "approved",
-        availableTickets: { $gte: qty },
+        availableTickets: { $gte: qty }
       },
       {
-        $inc: { availableTickets: -qty },
+        $inc: { availableTickets: -qty }
       },
       { new: true }
     );
@@ -74,15 +82,14 @@ exports.createBooking = async (req, res) => {
     if (!event) {
       return res.status(400).json({
         message:
-          "Event is unavailable or there are not enough tickets.",
+          "Event is unavailable or there are not enough tickets."
       });
     }
 
     reservedEventId = event._id;
     reservedQuantity = qty;
 
-    // Uses the event's configured ticket price.
-    // Separate VIP pricing can be added to the Event model later.
+    // Use the event's configured ticket price
     const unitPrice = event.ticketPrice;
     const totalAmount = unitPrice * qty;
 
@@ -95,18 +102,21 @@ exports.createBooking = async (req, res) => {
       unitPrice,
       totalAmount,
       status: "pending",
-      paymentStatus: "pending",
+      paymentStatus: "pending"
     });
 
+    // Booking created successfully
     reservedEventId = null;
     reservedQuantity = 0;
 
     return res.status(201).json({
       message: "Booking created successfully.",
-      booking,
+      booking
     });
+
   } catch (error) {
-    // Restore reserved tickets if booking creation fails.
+
+    // Restore tickets if booking creation fails
     if (reservedEventId && reservedQuantity) {
       try {
         await Event.updateOne(
@@ -124,10 +134,49 @@ exports.createBooking = async (req, res) => {
     console.error("Create booking error:", error);
 
     return res.status(500).json({
-      message: "Could not create booking.",
+      message: "Could not create booking."
     });
   }
 };
+
+
+// =====================================
+// CUSTOMER: GET MY BOOKINGS
+// =====================================
+
+exports.getMyBookings = async (req, res) => {
+  try {
+    const customerId = getUserId(req);
+
+    if (!customerId) {
+      return res.status(401).json({
+        message: "Authentication required."
+      });
+    }
+
+    const bookings = await Booking.find({
+      customer: customerId
+    })
+      .populate(
+        "event",
+        "title category image eventDate startTime endTime venue address city"
+      )
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      count: bookings.length,
+      bookings
+    });
+
+  } catch (error) {
+    console.error("Get customer bookings error:", error);
+
+    return res.status(500).json({
+      message: "Could not retrieve your bookings."
+    });
+  }
+};
+
 
 // =====================================
 // ORGANIZER: GET OWN BOOKINGS
@@ -139,7 +188,7 @@ exports.getOrganizerBookings = async (req, res) => {
 
     if (!organizerId) {
       return res.status(401).json({
-        message: "Authentication required.",
+        message: "Authentication required."
       });
     }
 
@@ -147,16 +196,20 @@ exports.getOrganizerBookings = async (req, res) => {
 
     // Only events owned by this organizer
     const organizerEvents = await Event.find({
-      organizer: organizerId,
+      organizer: organizerId
     }).select("_id");
 
-    const eventIds = organizerEvents.map((event) => event._id);
+    const eventIds = organizerEvents.map(
+      (event) => event._id
+    );
 
     const filter = {
-      event: { $in: eventIds },
+      event: { $in: eventIds }
     };
 
-    if (["pending", "confirmed", "cancelled"].includes(status)) {
+    if (
+      ["pending", "confirmed", "cancelled"].includes(status)
+    ) {
       filter.status = status;
     }
 
@@ -171,61 +224,78 @@ exports.getOrganizerBookings = async (req, res) => {
         .find({
           $or: [
             { name: regex },
-            { email: regex },
-          ],
+            { email: regex }
+          ]
         })
         .select("_id");
 
       filter.$or = [
-        { bookingReference: regex },
-        { customer: { $in: matchingCustomers.map((u) => u._id) } },
+        {
+          bookingReference: regex
+        },
+        {
+          customer: {
+            $in: matchingCustomers.map((u) => u._id)
+          }
+        }
       ];
 
       const matchingEvents = await Event.find({
         _id: { $in: eventIds },
-        title: regex,
+        title: regex
       }).select("_id");
 
       filter.$or.push({
-        event: { $in: matchingEvents.map((e) => e._id) },
+        event: {
+          $in: matchingEvents.map((e) => e._id)
+        }
       });
     }
 
     const bookings = await Booking.find(filter)
       .populate("customer", "name email phone")
-      .populate("event", "title eventDate venue city organizer")
+      .populate(
+        "event",
+        "title eventDate venue city organizer"
+      )
       .sort({ createdAt: -1 });
 
     const summaryBookings = await Booking.find({
-      event: { $in: eventIds },
+      event: { $in: eventIds }
     }).select("status totalAmount");
 
     const summary = {
       totalBookings: summaryBookings.length,
+
       confirmedBookings: summaryBookings.filter(
         (booking) => booking.status === "confirmed"
       ).length,
+
       totalSales: summaryBookings
-        .filter((booking) => booking.status === "confirmed")
+        .filter(
+          (booking) => booking.status === "confirmed"
+        )
         .reduce(
           (total, booking) => total + booking.totalAmount,
           0
-        ),
+        )
     };
 
     return res.json({
       summary,
       count: bookings.length,
-      bookings,
+      bookings
     });
+
   } catch (error) {
     console.error("Get organizer bookings error:", error);
 
     return res.status(500).json({
-      message: "Could not retrieve bookings.",
+      message: "Could not retrieve bookings."
     });
   }
 };
+
 
 // =====================================
 // ORGANIZER: GET BOOKING DETAILS
@@ -238,31 +308,34 @@ exports.getOrganizerBookingById = async (req, res) => {
 
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
-        message: "Invalid booking ID.",
+        message: "Invalid booking ID."
       });
     }
 
     const booking = await Booking.findById(id)
       .populate("customer", "name email phone")
-      .populate("event", "title eventDate venue city organizer");
+      .populate(
+        "event",
+        "title eventDate venue city organizer"
+      );
 
     if (
       !booking ||
       !booking.event ||
-      booking.event.organizer.toString() !==
-        String(organizerId)
+      String(booking.event.organizer) !== String(organizerId)
     ) {
       return res.status(404).json({
-        message: "Booking not found.",
+        message: "Booking not found."
       });
     }
 
     return res.json({ booking });
+
   } catch (error) {
     console.error("Get booking details error:", error);
 
     return res.status(500).json({
-      message: "Could not retrieve booking details.",
+      message: "Could not retrieve booking details."
     });
   }
 };

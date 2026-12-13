@@ -1,12 +1,23 @@
-import { Link } from "react-router-dom";
+
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext.jsx";
+
 import "./CustomerDashboard.css";
 
 function CustomerDashboard() {
-  // Dummy user data for now
-  const user = {
-    name: "Rohit",
-    email: "rohit@example.com",
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // ==========================================
+  // LOGOUT FUNCTION
+  // ==========================================
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
   };
+
+  const userName = user?.name || "Customer";
 
   // Dummy dashboard statistics
   const stats = [
@@ -66,9 +77,7 @@ function CustomerDashboard() {
   return (
     <div className="customer-dashboard">
 
-      {/* =========================================
-          SIDEBAR
-      ========================================= */}
+      {/* SIDEBAR */}
 
       <aside className="customer-sidebar">
 
@@ -80,18 +89,17 @@ function CustomerDashboard() {
           </Link>
         </div>
 
-
         {/* User */}
 
         <div className="customer-sidebar-user">
 
           <div className="customer-avatar">
-            R
+            {userName.charAt(0).toUpperCase()}
           </div>
 
           <div>
             <strong>
-              {user.name}
+              {userName}
             </strong>
 
             <span>
@@ -100,7 +108,6 @@ function CustomerDashboard() {
           </div>
 
         </div>
-
 
         {/* Navigation */}
 
@@ -134,23 +141,6 @@ function CustomerDashboard() {
             My Orders
           </Link>
 
-          {/* <Link
-            to="/account/events"
-            className="customer-nav-link"
-          >
-            <span>◷</span>
-            Upcoming Events
-          </Link> */}
-
-          {/* <Link
-            to="/account/wishlist"
-            className="customer-nav-link"
-          >
-            <span>♡</span>
-            Wishlist
-          </Link> */}
-
-
           <p className="customer-nav-label customer-nav-label-settings">
             ACCOUNT
           </p>
@@ -173,20 +163,20 @@ function CustomerDashboard() {
 
         </nav>
 
+        {/* LOGOUT */}
 
-        {/* Logout */}
-
-        <button className="customer-logout">
+        <button
+          type="button"
+          className="customer-logout"
+          onClick={handleLogout}
+        >
           <span>↪</span>
           Logout
         </button>
 
       </aside>
 
-
-      {/* =========================================
-          MAIN
-      ========================================= */}
+      {/* MAIN */}
 
       <main className="customer-main">
 
@@ -201,7 +191,7 @@ function CustomerDashboard() {
             </p>
 
             <h1>
-              Welcome back, {user.name} 👋
+              Welcome back, {userName} 👋
             </h1>
 
             <p>
@@ -219,10 +209,7 @@ function CustomerDashboard() {
 
         </header>
 
-
-        {/* =========================================
-            STATS
-        ========================================= */}
+        {/* STATS */}
 
         <section className="customer-stats">
 
@@ -257,17 +244,11 @@ function CustomerDashboard() {
 
         </section>
 
-
-        {/* =========================================
-            CONTENT GRID
-        ========================================= */}
+        {/* CONTENT GRID */}
 
         <div className="customer-content-grid">
 
-
-          {/* =========================================
-              NEXT EVENT
-          ========================================= */}
+          {/* NEXT EVENT */}
 
           <section className="customer-next-event">
 
@@ -291,7 +272,6 @@ function CustomerDashboard() {
 
             </div>
 
-
             <div className="customer-event-card">
 
               <div className="customer-event-image">
@@ -302,7 +282,6 @@ function CustomerDashboard() {
                 />
 
               </div>
-
 
               <div className="customer-event-details">
 
@@ -354,10 +333,7 @@ function CustomerDashboard() {
 
           </section>
 
-
-          {/* =========================================
-              RECENT ORDERS
-          ========================================= */}
+          {/* RECENT ORDERS */}
 
           <section className="customer-orders">
 
@@ -380,7 +356,6 @@ function CustomerDashboard() {
               </Link>
 
             </div>
-
 
             <div className="customer-order-list">
 

@@ -1,11 +1,18 @@
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 import "./Login.css";
 
+// Backend API URL
+const API_URL = (
+  import.meta.env.VITE_API_URL || ""
+).replace(/\/$/, "");
+
 function Login() {
   const { login } = useAuth();
+  const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,85 +27,89 @@ function Login() {
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    // Clear previous error
     setError("");
-
-    // Start loading
     setLoading(true);
 
     try {
-      // Send login request to backend
+      // ==========================================
+      // LOGIN REQUEST
+      // ==========================================
+
       const response = await fetch(
-        "/api/auth/login",
+        `${API_URL}/api/auth/login`,
         {
           method: "POST",
-
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
           },
-
           body: JSON.stringify({
-            email,
-            password
-          })
+            email: email.trim(),
+            password,
+          }),
         }
       );
 
-      // Convert response to JSON
       const data = await response.json();
 
-      // Check if login failed
       if (!response.ok) {
-        setError(data.message || "Login failed");
-        return;
+        throw new Error(data.message || "Login failed.");
       }
 
-      // Login successful
-      console.log("Login successful:", data);
+      if (!data.token) {
+        throw new Error("Authentication token was not received.");
+      }
 
       // ==========================================
-      // SAVE LOGIN INFORMATION
+      // VERIFY USER WITH BACKEND
       // ==========================================
 
-
-      // Login successful
-      console.log("Login successful:", data);
-
-      // Save authentication information
-      // Save JWT token
-      login(data.token);
-
-      // Wait for AuthContext to verify the user
-      const meResponse = await fetch("/api/auth/me", {
-        headers: {
-          Authorization: `Bearer ${data.token}`
+      const meResponse = await fetch(
+        `${API_URL}/api/auth/me`,
+        {
+          headers: {
+            Authorization: `Bearer ${data.token}`,
+          },
         }
-      });
+      );
 
       const meData = await meResponse.json();
 
       if (!meResponse.ok) {
-        throw new Error(meData.message || "Account verification failed");
+        throw new Error(
+          meData.message || "Account verification failed."
+        );
       }
 
-      // Redirect using the verified database role
+      if (!meData.user || !meData.user.role) {
+        throw new Error("Unable to verify your account role.");
+      }
+
+      // ==========================================
+      // SAVE AUTHENTICATION
+      // ==========================================
+
+      login(data.token, meData.user);
+
+      // ==========================================
+      // REDIRECT BASED ON DATABASE ROLE
+      // ==========================================
+
       if (meData.user.role === "admin") {
-        window.location.href = "/admin";
+        navigate("/admin", { replace: true });
       } else if (meData.user.role === "organizer") {
-        window.location.href = "/organizer";
+        navigate("/organizer", { replace: true });
       } else {
-        window.location.href = "/account";
+        navigate("/account", { replace: true });
       }
 
     } catch (error) {
       console.error("Login error:", error);
 
       setError(
-        "Unable to connect to the server. Please try again."
+        error.message || "Unable to connect to the server. Please try again."
       );
 
     } finally {
-      // Stop loading
       setLoading(false);
     }
   };
@@ -106,9 +117,7 @@ function Login() {
   return (
     <div className="login-page">
 
-      {/* ==========================================
-          LEFT SIDE
-      ========================================== */}
+      {/* LEFT SIDE */}
 
       <div className="login-visual">
 
@@ -141,18 +150,13 @@ function Login() {
 
       </div>
 
-
-      {/* ==========================================
-          RIGHT SIDE
-      ========================================== */}
+      {/* RIGHT SIDE */}
 
       <div className="login-form-container">
 
         <div className="login-form-wrapper">
 
-          {/* ==========================================
-              HEADER
-          ========================================== */}
+          {/* HEADER */}
 
           <div className="login-header">
 
@@ -170,10 +174,7 @@ function Login() {
 
           </div>
 
-
-          {/* ==========================================
-              ERROR MESSAGE
-          ========================================== */}
+          {/* ERROR MESSAGE */}
 
           {error && (
             <p className="login-error">
@@ -181,17 +182,13 @@ function Login() {
             </p>
           )}
 
-
-          {/* ==========================================
-              LOGIN FORM
-          ========================================== */}
+          {/* LOGIN FORM */}
 
           <form
             className="login-form"
             onSubmit={handleLogin}
           >
 
-            {/* Email */}
             <div className="login-field">
 
               <label htmlFor="email">
@@ -210,8 +207,6 @@ function Login() {
 
             </div>
 
-
-            {/* Password */}
             <div className="login-field">
 
               <div className="login-password-label">
@@ -238,8 +233,6 @@ function Login() {
 
             </div>
 
-
-            {/* Remember Me */}
             <div className="login-options">
 
               <label className="remember-me">
@@ -257,8 +250,15 @@ function Login() {
 
             </div>
 
+            {/* <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
+            >
+              {loading ? "Signing In..." : "Sign In"}
+            </button> */}
 
-            {/* Login Button */}
+
             <button
               type="submit"
               className="login-button"
@@ -269,19 +269,13 @@ function Login() {
 
           </form>
 
-
-          {/* ==========================================
-              DIVIDER
-          ========================================== */}
+          {/* DIVIDER */}
 
           <div className="login-divider">
             <span>OR</span>
           </div>
 
-
-          {/* ==========================================
-              GOOGLE LOGIN
-          ========================================== */}
+          {/* GOOGLE LOGIN */}
 
           <button
             type="button"
@@ -296,10 +290,7 @@ function Login() {
 
           </button>
 
-
-          {/* ==========================================
-              SIGN UP
-          ========================================== */}
+          {/* SIGN UP */}
 
           <div className="login-signup">
 
@@ -312,6 +303,7 @@ function Login() {
                 Home
               </Link>
             </p>
+
           </div>
 
         </div>

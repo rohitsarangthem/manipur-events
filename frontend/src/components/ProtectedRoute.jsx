@@ -1,8 +1,10 @@
-import { Navigate, Outlet } from "react-router-dom";
+
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
-function ProtectedRoute({ allowedRoles }) {
+function ProtectedRoute({ allowedRoles = [] }) {
   const { user, isAuthenticated, loading } = useAuth();
+  const location = useLocation();
 
   // Wait until backend authentication is complete
   if (loading) {
@@ -13,16 +15,31 @@ function ProtectedRoute({ allowedRoles }) {
     );
   }
 
-  // User is not authenticated
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+  // Redirect users who are not logged in
+  if (!isAuthenticated || !user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
-  // Check the verified role from the backend
-  if (
-    allowedRoles &&
-    !allowedRoles.includes(user?.role)
-  ) {
+  // Check the user's role
+  if (!allowedRoles.includes(user.role)) {
+    if (user.role === "admin") {
+      return <Navigate to="/admin" replace />;
+    }
+
+    if (user.role === "organizer") {
+      return <Navigate to="/organizer" replace />;
+    }
+
+    if (user.role === "customer") {
+      return <Navigate to="/account" replace />;
+    }
+
     return <Navigate to="/" replace />;
   }
 

@@ -1,14 +1,100 @@
-import { Link } from "react-router-dom";
+
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import "./Signup.css";
 
+// Backend API URL
+const API_URL = (
+  import.meta.env.VITE_API_URL || ""
+).replace(/\/$/, "");
+
 function Signup() {
+  const navigate = useNavigate();
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  // ==========================================
+  // REGISTER FUNCTION
+  // ==========================================
+
+  const handleSignup = async (e) => {
+    e.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    if (!API_URL) {
+      setError("Backend API URL is not configured.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (password.length < 8 || password.length > 72) {
+      setError("Password must be between 8 and 72 characters.");
+      return;
+    }
+
+    if (!termsAccepted) {
+      setError("Please accept the Terms & Conditions.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Registration failed.");
+      }
+
+      setSuccess("Account created successfully! Redirecting to login...");
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 1500);
+
+    } catch (error) {
+      console.error("Signup error:", error);
+
+      setError(
+        error.message || "Unable to connect to the server. Please try again."
+      );
+
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="signup-page">
 
-      {/* =========================================
-          LEFT VISUAL
-      ========================================= */}
+      {/* LEFT VISUAL */}
 
       <div className="signup-visual">
 
@@ -17,7 +103,6 @@ function Signup() {
             Manipur Events
           </Link>
         </div>
-
 
         <div className="signup-visual-content">
 
@@ -42,16 +127,13 @@ function Signup() {
 
       </div>
 
-
-      {/* =========================================
-          SIGN UP FORM
-      ========================================= */}
+      {/* SIGN UP FORM */}
 
       <div className="signup-form-container">
 
         <div className="signup-form-wrapper">
 
-          {/* Header */}
+          {/* HEADER */}
 
           <div className="signup-header">
 
@@ -69,12 +151,30 @@ function Signup() {
 
           </div>
 
+          {/* ERROR MESSAGE */}
 
-          {/* Form */}
+          {error && (
+            <p className="signup-error" role="alert">
+              {error}
+            </p>
+          )}
 
-          <form className="signup-form">
+          {/* SUCCESS MESSAGE */}
 
-            {/* Full Name */}
+          {success && (
+            <p className="signup-success" role="status">
+              {success}
+            </p>
+          )}
+
+          {/* FORM */}
+
+          <form
+            className="signup-form"
+            onSubmit={handleSignup}
+          >
+
+            {/* FULL NAME */}
 
             <div className="signup-field">
 
@@ -87,13 +187,15 @@ function Signup() {
                 id="name"
                 name="name"
                 placeholder="Enter your full name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={100}
                 required
               />
 
             </div>
 
-
-            {/* Email */}
+            {/* EMAIL */}
 
             <div className="signup-field">
 
@@ -106,13 +208,14 @@ function Signup() {
                 id="email"
                 name="email"
                 placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
 
             </div>
 
-
-            {/* Password */}
+            {/* PASSWORD */}
 
             <div className="signup-field">
 
@@ -125,13 +228,16 @@ function Signup() {
                 id="password"
                 name="password"
                 placeholder="Create a password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={8}
+                maxLength={72}
                 required
               />
 
             </div>
 
-
-            {/* Confirm Password */}
+            {/* CONFIRM PASSWORD */}
 
             <div className="signup-field">
 
@@ -144,18 +250,23 @@ function Signup() {
                 id="confirmPassword"
                 name="confirmPassword"
                 placeholder="Confirm your password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                minLength={8}
+                maxLength={72}
                 required
               />
 
             </div>
 
-
-            {/* Terms */}
+            {/* TERMS */}
 
             <label className="signup-terms">
 
               <input
                 type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
                 required
               />
 
@@ -166,20 +277,19 @@ function Signup() {
 
             </label>
 
-
-            {/* Button */}
+            {/* BUTTON */}
 
             <button
               type="submit"
               className="signup-button"
+              disabled={loading}
             >
-              Create Account
+              {loading ? "Creating Account..." : "Create Account"}
             </button>
 
           </form>
 
-
-          {/* Login */}
+          {/* LOGIN */}
 
           <div className="signup-login">
 

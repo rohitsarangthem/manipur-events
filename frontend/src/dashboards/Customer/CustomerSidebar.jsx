@@ -1,13 +1,39 @@
-import { Link, useLocation } from "react-router-dom";
+
+import {
+  Link,
+  useLocation,
+  useNavigate
+} from "react-router-dom";
+
+import { useAuth } from "../../context/AuthContext.jsx";
+
 import "./CustomerSidebar.css";
 
 function CustomerSidebar() {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const { user, logout } = useAuth();
+
+  // ==========================================
+  // LOGOUT FUNCTION
+  // ==========================================
+
+  const handleLogout = () => {
+    logout();
+
+    navigate("/login", {
+      replace: true
+    });
+  };
+
+  // Get logged-in user information
+  const userName = user?.name || "Customer";
 
   return (
     <aside className="customer-sidebar">
 
-      {/* Logo */}
+      {/* LOGO */}
 
       <div className="customer-logo">
         <Link to="/">
@@ -15,18 +41,17 @@ function CustomerSidebar() {
         </Link>
       </div>
 
-
-      {/* User */}
+      {/* USER */}
 
       <div className="customer-sidebar-user">
 
         <div className="customer-avatar">
-          R
+          {userName.charAt(0).toUpperCase()}
         </div>
 
         <div>
           <strong>
-            Rohit
+            {userName}
           </strong>
 
           <span>
@@ -36,15 +61,13 @@ function CustomerSidebar() {
 
       </div>
 
-
-      {/* Navigation */}
+      {/* NAVIGATION */}
 
       <nav className="customer-nav">
 
         <p className="customer-nav-label">
           MENU
         </p>
-
 
         <Link
           to="/account"
@@ -56,7 +79,6 @@ function CustomerSidebar() {
           Overview
         </Link>
 
-
         <Link
           to="/account/tickets"
           className={`customer-nav-link ${
@@ -66,7 +88,6 @@ function CustomerSidebar() {
           <span>🎟</span>
           My Tickets
         </Link>
-
 
         <Link
           to="/account/orders"
@@ -78,33 +99,9 @@ function CustomerSidebar() {
           My Orders
         </Link>
 
-
-        {/* <Link
-          to="/account/events"
-          className={`customer-nav-link ${
-            location.pathname === "/account/events" ? "active" : ""
-          }`}
-        >
-          <span>◷</span>
-          Upcoming Events
-        </Link> */}
-
-
-        {/* <Link
-          to="/account/wishlist"
-          className={`customer-nav-link ${
-            location.pathname === "/account/wishlist" ? "active" : ""
-          }`}
-        >
-          <span>♡</span>
-          Wishlist
-        </Link> */}
-
-
         <p className="customer-nav-label customer-nav-label-settings">
           ACCOUNT
         </p>
-
 
         <Link
           to="/account/profile"
@@ -116,7 +113,6 @@ function CustomerSidebar() {
           Profile
         </Link>
 
-
         <Link
           to="/"
           className="customer-nav-link"
@@ -127,10 +123,13 @@ function CustomerSidebar() {
 
       </nav>
 
+      {/* LOGOUT */}
 
-      {/* Logout */}
-
-      <button className="customer-logout">
+      <button
+        type="button"
+        className="customer-logout"
+        onClick={handleLogout}
+      >
         <span>↪</span>
         Logout
       </button>

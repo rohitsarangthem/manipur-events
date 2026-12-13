@@ -1,11 +1,18 @@
+
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const User = require("../models/User");
+
+// ==========================================
+// PROTECT ROUTES
+// ==========================================
 
 const protect = async (req, res, next) => {
   try {
-    // Check whether JWT secret is configured
+    // Check JWT secret configuration
     if (!process.env.JWT_SECRET) {
       console.error("JWT_SECRET is missing");
+
       return res.status(500).json({
         message: "Server configuration error."
       });
@@ -14,29 +21,44 @@ const protect = async (req, res, next) => {
     // Get Authorization header
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (
+      !authHeader ||
+      !authHeader.startsWith("Bearer ")
+    ) {
       return res.status(401).json({
         message: "Not authorized. No token provided."
       });
     }
 
     // Extract token
-    const token = authHeader.split(" ")[1];
+    const token = authHeader.slice(7).trim();
+
+    if (!token) {
+      return res.status(401).json({
+        message: "Not authorized. No token provided."
+      });
+    }
 
     // Verify JWT
     const decoded = jwt.verify(
       token,
-      process.env.JWT_SECRET
+      process.env.JWT_SECRET,
+      {
+        algorithms: ["HS256"]
+      }
     );
 
-    // Check user ID inside token
-    if (!decoded.userId) {
+    // Validate user ID
+    if (
+      !decoded.userId ||
+      !mongoose.Types.ObjectId.isValid(decoded.userId)
+    ) {
       return res.status(401).json({
         message: "Invalid authentication token."
       });
     }
 
-    // Fetch the current user from MongoDB
+    // Fetch current user from MongoDB
     const user = await User.findById(decoded.userId)
       .select("_id name email role status");
 
@@ -47,14 +69,14 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Check whether account is inactive
-    if (user.status === "inactive") {
+    // Check account status
+    if (user.status !== "active") {
       return res.status(403).json({
         message: "Your account is inactive."
       });
     }
 
-    // Use current database information, not JWT role
+    // Attach verified database information
     req.user = {
       id: user._id,
       _id: user._id,
@@ -68,8 +90,13 @@ const protect = async (req, res, next) => {
     next();
 
   } catch (error) {
-    if (error.name === "JsonWebTokenError" ||
-        error.name === "TokenExpiredError") {
+
+    // Invalid or expired JWT
+    if (
+      error.name === "JsonWebTokenError" ||
+      error.name === "TokenExpiredError" ||
+      error.name === "NotBeforeError"
+    ) {
       return res.status(401).json({
         message: "Not authorized. Invalid or expired token."
       });
@@ -82,6 +109,11 @@ const protect = async (req, res, next) => {
     });
   }
 };
+
+
+// ==========================================
+// EXPORT MIDDLEWARE
+// ==========================================
 
 module.exports = {
   protect
