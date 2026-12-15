@@ -3,6 +3,7 @@ const express = require("express");
 
 const {
   registerUser,
+  googleLogin,
   loginUser,
   forgotPassword,
   resetPassword
@@ -19,10 +20,13 @@ const router = express.Router();
 // AUTH ROUTES
 // ==========================================
 
-// Register
+// Register with email and password
 router.post("/register", registerUser);
 
-// Login
+// Login with Google
+router.post("/google", googleLogin);
+
+// Login with email and password
 router.post("/login", loginUser);
 
 // Forgot password
@@ -31,9 +35,9 @@ router.post("/forgot-password", forgotPassword);
 // Reset password
 router.post("/reset-password", resetPassword);
 
-// Current authenticated user
+// Get current authenticated user
 router.get("/me", protect, (req, res) => {
-  res.json({
+  return res.status(200).json({
     message: "You are authenticated!",
     user: req.user
   });

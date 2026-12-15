@@ -6,7 +6,8 @@ const userSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      maxlength: 100
     },
 
     email: {
@@ -19,7 +20,16 @@ const userSchema = new mongoose.Schema(
 
     password: {
       type: String,
-      required: true
+      required: true,
+      select: false
+    },
+
+    // Google account identifier
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      default: undefined
     },
 
     role: {

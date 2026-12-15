@@ -2,11 +2,52 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+const { OAuth2Client } = require("google-auth-library");
 
 const emailjsModule = require("@emailjs/nodejs");
 const emailjs = emailjsModule.default || emailjsModule;
 
 const User = require("../models/User");
+
+// Google OAuth client
+const googleClient = new OAuth2Client(
+  process.env.GOOGLE_CLIENT_ID
+);
+
+
+// ==========================================
+// HELPER: GENERATE JWT TOKEN
+// ==========================================
+
+const generateToken = (userId) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured.");
+  }
+
+  return jwt.sign(
+    {
+      userId
+    },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: "7d",
+      algorithm: "HS256"
+    }
+  );
+};
+
+
+// ==========================================
+// HELPER: FORMAT USER RESPONSE
+// ==========================================
+
+const formatUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role
+});
+
 
 // ==========================================
 // REGISTER USER
@@ -53,6 +94,7 @@ const registerUser = async (req, res) => {
       });
     }
 
+    // Check whether the user already exists
     const existingUser = await User.findOne({
       email: normalizedEmail
     });
@@ -63,8 +105,10 @@ const registerUser = async (req, res) => {
       });
     }
 
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Create customer account
     const user = await User.create({
       name: normalizedName,
       email: normalizedEmail,
@@ -74,13 +118,8 @@ const registerUser = async (req, res) => {
     });
 
     return res.status(201).json({
-      message: "User registered successfully.",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      message: "Account created successfully. You can now log in.",
+      user: formatUser(user)
     });
 
   } catch (error) {
@@ -94,6 +133,158 @@ const registerUser = async (req, res) => {
 
     return res.status(500).json({
       message: "Server error."
+    });
+  }
+};
+
+
+// ==========================================
+// GOOGLE LOGIN
+// ==========================================
+
+const googleLogin = async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    if (
+      typeof credential !== "string" ||
+      !credential.trim()
+    ) {
+      return res.status(400).json({
+        message: "Google credential is required."
+      });
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      console.error("GOOGLE_CLIENT_ID is missing.");
+
+      return res.status(500).json({
+        message: "Google Login is not configured."
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      console.error("JWT_SECRET is missing.");
+
+      return res.status(500).json({
+        message: "Server configuration error."
+      });
+    }
+
+    // Verify Google ID token
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID
+    });
+
+    const payload = ticket.getPayload();
+
+    if (
+      !payload ||
+      !payload.sub ||
+      !payload.email ||
+      payload.email_verified !== true
+    ) {
+      return res.status(401).json({
+        message: "Unable to verify your Google account."
+      });
+    }
+
+    const googleId = payload.sub;
+    const normalizedEmail = payload.email.trim().toLowerCase();
+
+    const googleName =
+      payload.name ||
+      normalizedEmail.split("@")[0];
+
+    const profileImage = payload.picture || "";
+
+    // First, look for an existing Google account
+    let user = await User.findOne({
+      googleId
+    });
+
+    // If no Google account exists, check the email
+    if (!user) {
+      user = await User.findOne({
+        email: normalizedEmail
+      });
+
+      if (user) {
+        // Do not link an email already connected to another Google account
+        if (
+          user.googleId &&
+          user.googleId !== googleId
+        ) {
+          return res.status(409).json({
+            message: "This email is already connected to another Google account."
+          });
+        }
+
+        // Connect Google account to existing account
+        user.googleId = googleId;
+
+        if (!user.profileImage && profileImage) {
+          user.profileImage = profileImage;
+        }
+
+        await user.save();
+
+      } else {
+        // Create a new customer account
+        const randomPassword = crypto
+          .randomBytes(32)
+          .toString("hex");
+
+        const hashedPassword = await bcrypt.hash(
+          randomPassword,
+          10
+        );
+
+        user = await User.create({
+          name: googleName,
+          email: normalizedEmail,
+          password: hashedPassword,
+          googleId,
+          profileImage,
+          role: "customer",
+          status: "active"
+        });
+      }
+    }
+
+    // Check account status
+    if (user.status === "inactive") {
+      return res.status(403).json({
+        message: "Your account is inactive."
+      });
+    }
+
+    // Generate application JWT
+    const token = generateToken(user._id);
+
+    return res.status(200).json({
+      message: "Google Login successful.",
+      token,
+      user: formatUser(user)
+    });
+
+  } catch (error) {
+    // Invalid or expired Google token
+    if (
+      error.name === "OAuth2ClientError" ||
+      error.message?.includes("Wrong number of segments") ||
+      error.message?.includes("Invalid token")
+    ) {
+      return res.status(401).json({
+        message: "Invalid or expired Google credential."
+      });
+    }
+
+    console.error("Google Login error:", error);
+
+    return res.status(500).json({
+      message: "Unable to log in with Google. Please try again."
     });
   }
 };
@@ -120,9 +311,11 @@ const loginUser = async (req, res) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
+    // Password is select:false in the User schema,
+    // so explicitly include it for password comparison.
     const user = await User.findOne({
       email: normalizedEmail
-    });
+    }).select("+password");
 
     if (!user) {
       return res.status(401).json({
@@ -148,35 +341,13 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Check JWT configuration
-    if (!process.env.JWT_SECRET) {
-      console.error("JWT_SECRET is missing");
-
-      return res.status(500).json({
-        message: "Server configuration error."
-      });
-    }
-
-    // Generate authentication token
-    const token = jwt.sign(
-      {
-        userId: user._id
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "7d"
-      }
-    );
+    // Generate JWT
+    const token = generateToken(user._id);
 
     return res.status(200).json({
       message: "Login successful.",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      user: formatUser(user)
     });
 
   } catch (error) {
@@ -208,7 +379,6 @@ const forgotPassword = async (req, res) => {
       });
     }
 
-    // Check EmailJS configuration
     const {
       EMAILJS_SERVICE_ID,
       EMAILJS_TEMPLATE_ID,
@@ -239,7 +409,6 @@ const forgotPassword = async (req, res) => {
       email: normalizedEmail
     });
 
-    // Do not reveal whether the email exists
     const successMessage =
       "If an account exists with this email, a password reset link will be sent.";
 
@@ -249,32 +418,32 @@ const forgotPassword = async (req, res) => {
       });
     }
 
-    // Generate a secure random token
-    const resetToken = crypto.randomBytes(32).toString("hex");
+    // Generate secure reset token
+    const resetToken = crypto
+      .randomBytes(32)
+      .toString("hex");
 
-    // Store only the SHA-256 hash in MongoDB
     const hashedToken = crypto
       .createHash("sha256")
       .update(resetToken)
       .digest("hex");
 
-    // Token expires after 15 minutes
     user.resetPasswordToken = hashedToken;
 
+    // Token expires after 15 minutes
     user.resetPasswordExpires = new Date(
       Date.now() + 15 * 60 * 1000
     );
 
     await user.save();
 
-    // Build reset link
     const frontendUrl = FRONTEND_URL.replace(/\/$/, "");
 
     const resetLink =
       `${frontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
+    // Send password reset email
     try {
-      // Send password reset email
       await emailjs.send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
@@ -290,7 +459,6 @@ const forgotPassword = async (req, res) => {
       );
 
     } catch (emailError) {
-      // Remove token if email delivery fails
       user.resetPasswordToken = null;
       user.resetPasswordExpires = null;
 
@@ -347,19 +515,21 @@ const resetPassword = async (req, res) => {
       });
     }
 
-    // Hash the received token
+    // Hash reset token
     const hashedToken = crypto
       .createHash("sha256")
       .update(token)
       .digest("hex");
 
-    // Find user with a valid, unexpired token
+    // Find account with valid reset token
     const user = await User.findOne({
       resetPasswordToken: hashedToken,
       resetPasswordExpires: {
         $gt: new Date()
       }
-    }).select("+resetPasswordToken +resetPasswordExpires");
+    }).select(
+      "+resetPasswordToken +resetPasswordExpires"
+    );
 
     if (!user) {
       return res.status(400).json({
@@ -367,10 +537,10 @@ const resetPassword = async (req, res) => {
       });
     }
 
-    // Hash the new password
+    // Update password
     user.password = await bcrypt.hash(password, 10);
 
-    // Invalidate the reset token
+    // Invalidate reset token
     user.resetPasswordToken = null;
     user.resetPasswordExpires = null;
 
@@ -396,6 +566,7 @@ const resetPassword = async (req, res) => {
 
 module.exports = {
   registerUser,
+  googleLogin,
   loginUser,
   forgotPassword,
   resetPassword

@@ -1,17 +1,14 @@
+
 /* =========================================
    LOGIN PAGE
 ========================================= */
 
 .login-page {
   min-height: 100vh;
-
   display: grid;
-
   grid-template-columns: 1fr 1fr;
-
   background: #ffffff;
 }
-
 
 /* =========================================
    LEFT VISUAL
@@ -19,17 +16,11 @@
 
 .login-visual {
   position: relative;
-
   min-height: 100vh;
-
   padding: 45px;
-
   display: flex;
-
   flex-direction: column;
-
   justify-content: space-between;
-
   overflow: hidden;
 
   background:
@@ -37,33 +28,23 @@
       rgba(0, 0, 0, 0.65),
       rgba(0, 0, 0, 0.9)
     ),
-    url("/genres/rock-music.avif")
-    center / cover no-repeat;
+    url("/genres/rock-music.avif") center / cover no-repeat;
 }
-
 
 /* Pink glow */
 
 .login-visual::after {
   content: "";
-
   position: absolute;
-
   width: 500px;
   height: 500px;
-
   right: -250px;
   bottom: -250px;
-
   border-radius: 50%;
-
   background: rgba(212, 20, 90, 0.35);
-
   filter: blur(80px);
-
   pointer-events: none;
 }
-
 
 /* =========================================
    BRAND
@@ -71,20 +52,15 @@
 
 .login-brand {
   position: relative;
-
   z-index: 2;
 }
 
 .login-brand a {
   color: #ffffff;
-
   font-size: 20px;
-
   font-weight: 700;
-
   text-decoration: none;
 }
-
 
 /* =========================================
    VISUAL CONTENT
@@ -92,35 +68,24 @@
 
 .login-visual-content {
   position: relative;
-
   z-index: 2;
-
   max-width: 500px;
 }
 
 .login-visual-content > p:first-child {
   margin: 0 0 15px;
-
   color: #e5005a;
-
   font-size: 10px;
-
   font-weight: 700;
-
   letter-spacing: 2px;
 }
 
 .login-visual-content h1 {
   margin: 0 0 25px;
-
   color: #ffffff;
-
   font-size: clamp(50px, 5vw, 78px);
-
   line-height: 0.95;
-
   font-weight: 800;
-
   letter-spacing: -3px;
 }
 
@@ -130,16 +95,11 @@
 
 .login-visual-description {
   max-width: 400px;
-
   margin: 0;
-
   color: #aaaaaa;
-
   font-size: 14px;
-
   line-height: 1.7;
 }
-
 
 /* =========================================
    RIGHT FORM AREA
@@ -147,22 +107,16 @@
 
 .login-form-container {
   min-height: 100vh;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   padding: 50px;
 }
 
 .login-form-wrapper {
   width: 100%;
-
   max-width: 440px;
 }
-
 
 /* =========================================
    FORM HEADER
@@ -174,40 +128,27 @@
 
 .login-label {
   margin: 0 0 10px;
-
   color: #d4145a;
-
   font-size: 10px;
-
   font-weight: 700;
-
   letter-spacing: 2px;
 }
 
 .login-header h2 {
   margin: 0 0 10px;
-
   color: #111111;
-
   font-size: 36px;
-
   line-height: 1.1;
-
   font-weight: 750;
-
   letter-spacing: -1px;
 }
 
 .login-header > p:last-child {
   margin: 0;
-
   color: #777777;
-
   font-size: 13px;
-
   line-height: 1.6;
 }
-
 
 /* =========================================
    FORM
@@ -223,16 +164,11 @@
 
 .login-field label {
   display: block;
-
   margin-bottom: 8px;
-
   color: #222222;
-
   font-size: 12px;
-
   font-weight: 600;
 }
-
 
 /* =========================================
    PASSWORD LABEL
@@ -240,11 +176,8 @@
 
 .login-password-label {
   display: flex;
-
   align-items: center;
-
   justify-content: space-between;
-
   margin-bottom: 8px;
 }
 
@@ -254,11 +187,8 @@
 
 .login-password-label a {
   color: #d4145a;
-
   font-size: 11px;
-
   font-weight: 600;
-
   text-decoration: none;
 }
 
@@ -266,35 +196,22 @@
   text-decoration: underline;
 }
 
-
 /* =========================================
    INPUTS
 ========================================= */
 
-.login-field input[type="email"],
-.login-field input[type="password"] {
+.login-field input[type="email"] {
   width: 100%;
-
   height: 48px;
-
   padding: 0 15px;
-
   border: 1px solid #dddddd;
-
   border-radius: 6px;
-
   outline: none;
-
   background: #ffffff;
-
   color: #111111;
-
   font-family: inherit;
-
   font-size: 13px;
-
   box-sizing: border-box;
-
   transition: 0.25s ease;
 }
 
@@ -304,11 +221,81 @@
 
 .login-field input:focus {
   border-color: #d4145a;
-
-  box-shadow:
-    0 0 0 3px rgba(212, 20, 90, 0.08);
+  box-shadow: 0 0 0 3px rgba(212, 20, 90, 0.08);
 }
 
+/* =========================================
+   SHOW / HIDE PASSWORD
+========================================= */
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.login-field .password-input-wrapper input,
+.password-input-wrapper input[type="password"],
+.password-input-wrapper input[type="text"] {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 48px 0 15px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  outline: none;
+  background: #ffffff;
+  color: #111111;
+  font-family: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+  transition: 0.25s ease;
+}
+
+.password-input-wrapper input:focus {
+  border-color: #d4145a;
+  box-shadow: 0 0 0 3px rgba(212, 20, 90, 0.08);
+}
+
+/* Eye icon button */
+
+.password-input-wrapper .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+  padding: 0;
+
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+
+  color: #777777;
+  cursor: pointer;
+
+  z-index: 2;
+  transition: color 0.2s ease;
+}
+
+.password-input-wrapper .password-toggle:hover {
+  color: #d4145a;
+  background: #fdf1f6;
+}
+
+.password-input-wrapper .password-toggle:focus {
+  outline: none;
+}
+
+.password-input-wrapper .password-toggle:focus-visible {
+  outline: 2px solid #d4145a;
+  outline-offset: 2px;
+}
 
 /* =========================================
    REMEMBER ME
@@ -320,27 +307,19 @@
 
 .remember-me {
   display: flex;
-
   align-items: center;
-
   gap: 8px;
-
   color: #666666;
-
   font-size: 12px;
-
   cursor: pointer;
 }
 
 .remember-me input {
   width: 14px;
   height: 14px;
-
   accent-color: #d4145a;
-
   cursor: pointer;
 }
-
 
 /* =========================================
    SIGN IN BUTTON
@@ -348,34 +327,22 @@
 
 .login-button {
   width: 100%;
-
   height: 48px;
-
   border: none;
-
   border-radius: 6px;
-
   background: #d4145a;
-
   color: #ffffff;
-
   font-family: inherit;
-
   font-size: 13px;
-
   font-weight: 600;
-
   cursor: pointer;
-
   transition: 0.3s ease;
 }
 
 .login-button:hover {
   background: #b50f4b;
-
   transform: translateY(-1px);
 }
-
 
 /* =========================================
    DIVIDER
@@ -383,42 +350,29 @@
 
 .login-divider {
   position: relative;
-
   margin: 28px 0;
-
   text-align: center;
 }
 
 .login-divider::before {
   content: "";
-
   position: absolute;
-
   top: 50%;
   left: 0;
-
   width: 100%;
   height: 1px;
-
   background: #eeeeee;
 }
 
 .login-divider span {
   position: relative;
-
   z-index: 1;
-
   padding: 0 12px;
-
   background: #ffffff;
-
   color: #999999;
-
   font-size: 10px;
-
   font-weight: 600;
 }
-
 
 /* =========================================
    GOOGLE BUTTON
@@ -426,59 +380,37 @@
 
 .google-login {
   width: 100%;
-
   height: 48px;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   gap: 10px;
-
   border: 1px solid #dddddd;
-
   border-radius: 6px;
-
   background: #ffffff;
-
   color: #222222;
-
   font-family: inherit;
-
   font-size: 13px;
-
   font-weight: 600;
-
   cursor: pointer;
-
   transition: 0.3s ease;
 }
 
 .google-login:hover {
   border-color: #bbbbbb;
-
   background: #fafafa;
 }
 
 .google-icon {
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   width: 20px;
   height: 20px;
-
   color: #4285f4;
-
   font-size: 17px;
-
   font-weight: 700;
 }
-
 
 /* =========================================
    SIGN UP
@@ -486,25 +418,19 @@
 
 .login-signup {
   margin-top: 30px;
-
   text-align: center;
 }
 
 .login-signup p {
   margin: 0;
-
   color: #777777;
-
   font-size: 12px;
 }
 
 .login-signup a {
   margin-left: 5px;
-
   color: #d4145a;
-
   font-weight: 700;
-
   text-decoration: none;
 }
 
@@ -512,13 +438,25 @@
   text-decoration: underline;
 }
 
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.login-error {
+  color: #d93025;
+  background: #fff1f0;
+  border: 1px solid #ffd6d2;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
 
 /* =========================================
    TABLET
 ========================================= */
 
 @media (max-width: 900px) {
-
   .login-page {
     grid-template-columns: 1fr;
   }
@@ -529,7 +467,6 @@
 
   .login-form-container {
     min-height: 100vh;
-
     padding: 40px 30px;
   }
 
@@ -538,13 +475,11 @@
   }
 }
 
-
 /* =========================================
    MOBILE
 ========================================= */
 
 @media (max-width: 600px) {
-
   .login-form-container {
     padding: 30px 20px;
   }
@@ -566,7 +501,7 @@
   }
 
   .login-field input[type="email"],
-  .login-field input[type="password"] {
+  .login-field .password-input-wrapper input {
     height: 46px;
   }
 
@@ -576,13 +511,11 @@
   }
 }
 
-
 /* =========================================
    SMALL MOBILE
 ========================================= */
 
 @media (max-width: 400px) {
-
   .login-form-container {
     padding: 25px 16px;
   }
@@ -594,15 +527,4 @@
   .login-password-label a {
     font-size: 10px;
   }
-}
-
-
-.login-error {
-  color: #d93025;
-  background: #fff1f0;
-  border: 1px solid #ffd6d2;
-  padding: 12px 14px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  font-size: 14px;
 }

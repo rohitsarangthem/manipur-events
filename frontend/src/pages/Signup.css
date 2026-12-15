@@ -452,3 +452,54 @@
     font-size: 28px;
   }
 }
+
+/* =====================================
+   SHOW / HIDE PASSWORD
+===================================== */
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 48px 0 15px;
+  box-sizing: border-box;
+}
+
+.password-input-wrapper .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+  padding: 0;
+
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+
+  color: #777777;
+  cursor: pointer;
+  z-index: 2;
+  transition: color 0.2s ease;
+}
+
+.password-input-wrapper .password-toggle:hover {
+  color: #d4145a;
+  background: #fdf1f6;
+}
+
+.password-input-wrapper .password-toggle:focus-visible {
+  outline: 2px solid #d4145a;
+  outline-offset: 2px;
+}
